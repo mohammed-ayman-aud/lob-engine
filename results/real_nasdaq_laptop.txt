@@ -1,0 +1,49 @@
+# Sun Nov 29 05:19:00 UTC 2026 Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+CPU(s):                                  8
+Model name:                              Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz
+
+## throughput, single thread
+368366634 messages in 303.155 s = 1.22 M msg/s (823.0 ns/msg)
+adds 164696353  executes 8255881  cancels 4669874  deletes 158273361  replaces 27222746  trades 1326184  other 3913521  unknown-ref 0  live orders 0
+
+## throughput, baseline
+368366634 messages in 395.743 s = 0.93 M msg/s (1074.3 ns/msg)
+adds 164696353  executes 8255881  cancels 4669874  deletes 158273361  replaces 27222746  trades 1326184  other 3913521  unknown-ref 0  live orders 0
+
+## two-thread pipeline (SPSC)
+# The first run of this section exposed a bug: Frame offsets were 32-bit and wrapped past 4 GiB,
+# giving 1.95 M msg/s with wrong counts (adds 65180605, live orders 3020114). Re-run after widening to 64-bit:
+368366634 messages in 317.865 s = 1.16 M msg/s (862.9 ns/msg)
+adds 164696353  executes 8255881  cancels 4669874  deletes 158273361  replaces 27222746  trades 1326184  other 3913521  unknown-ref 0  live orders 0
+
+## per-message latency
+per-message decode+apply     n=368366634  p50=615 p90=1487 p99=2879 p99.9=34303 max=5277931263 ns
+368366634 messages in 540.991 s = 0.68 M msg/s (1468.6 ns/msg)
+adds 164696353  executes 8255881  cancels 4669874  deletes 158273361  replaces 27222746  trades 1326184  other 3913521  unknown-ref 0  live orders 0
+
+## per-message latency, baseline
+per-message decode+apply     n=368366634  p50=1359 p90=3391 p99=7231 p99.9=92159 max=4580106895 ns
+368366634 messages in 1103.111 s = 0.33 M msg/s (2994.6 ns/msg)
+adds 164696353  executes 8255881  cancels 4669874  deletes 158273361  replaces 27222746  trades 1326184  other 3913521  unknown-ref 0  live orders 0
+
+(perf not installed: skip cache-miss counts; on Ubuntu: sudo apt install linux-tools-$(uname -r))
+
+## matching engine
+5000000 operations, 2195326 fills, TSC 2.112 GHz, pinned to CPU 1
+timer overhead (empty)       n=1000000    p50=19 p90=21 p99=23 p99.9=28 max=297670 ns
+fast (pool + flat map)       n=5000000    p50=189 p90=367 p99=639 p99.9=959 max=22845895 ns
+baseline (new + unordered_map) n=5000000    p50=303 p90=767 p99=1327 p99.9=4479 max=26681703 ns
+p50    reduction: 38%
+p99    reduction: 52%
+p99.9  reduction: 79%
+
+## spsc
+producer CPU 0, consumer CPU 2, TSC 2.112 GHz
+
+throughput (back-to-back, 20M items):
+spsc ring                    38.70 ns/item  (25.8 M items/s)
+mutex + deque                450.53 ns/item  (2.2 M items/s)
+
+one-way latency (paced, 1M items):
+spsc ring                    n=1000000    p50=235 p90=5701631 p99=9961471 p99.9=11665407 max=11789661 ns
+mutex + deque                n=1000000    p50=130047 p90=8257535 p99=13631487 p99.9=15466495 max=23487095 ns
