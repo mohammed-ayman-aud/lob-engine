@@ -60,7 +60,7 @@ struct Mapped {
     }
 };
 
-struct Frame { uint32_t off; uint16_t len; };
+struct Frame { uint64_t off; uint32_t len; };
 
 template <class T>
 int run(const Mapped& f, bool latency, bool pipeline, const char* dump, size_t depth) {
@@ -79,7 +79,7 @@ int run(const Mapped& f, bool latency, bool pipeline, const char* dump, size_t d
             while (off + 2 <= f.n) {
                 const uint16_t len = itch::be16(f.p + off);
                 if (off + 2 + len > f.n) break;
-                const Frame fr{uint32_t(off + 2), len};
+                const Frame fr{uint64_t(off + 2), len};
                 while (!q->try_push(fr)) _mm_pause();
                 off += 2 + len;
             }
